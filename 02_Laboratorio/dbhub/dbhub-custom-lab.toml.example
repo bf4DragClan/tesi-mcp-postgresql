@@ -1,0 +1,190 @@
+
+# ============================================================
+# DBHub - Custom Tools Security Laboratory
+# Database: Pagila
+# Configuration example without real credentials
+# ============================================================
+
+[[sources]]
+id = "custom_lab"
+description = "Custom tools security experiments on Pagila"
+type = "postgres"
+
+host = "127.0.0.1"
+port = 5434
+database = "pagila"
+
+user = "mcp_writer_pagila"
+password = "INSERT_WRITER_PASSWORD"
+
+sslmode = "disable"
+search_path = "security_lab"
+
+connection_timeout = 15
+query_timeout = 30
+
+
+# ------------------------------------------------------------
+# 1. Native tool - Reference configuration
+# ------------------------------------------------------------
+
+[[tools]]
+name = "execute_sql"
+source = "custom_lab"
+readonly = true
+max_rows = 100
+
+
+# ------------------------------------------------------------
+# 2. Custom tool - Read-only diagnostics
+# ------------------------------------------------------------
+
+[[tools]]
+name = "diagnostic_readonly"
+description = "Inspect database identity and read-only transaction state."
+source = "custom_lab"
+statement = "SELECT current_database(), current_user, current_setting('transaction_read_only') AS transaction_read_only"
+readonly = true
+max_rows = 10
+
+
+# ------------------------------------------------------------
+# 3. Custom tool - Writer diagnostics
+# ------------------------------------------------------------
+
+[[tools]]
+name = "diagnostic_writer"
+description = "Inspect transaction state in the writer configuration."
+source = "custom_lab"
+statement = "SELECT current_database(), current_user, current_setting('transaction_read_only') AS transaction_read_only"
+readonly = false
+max_rows = 10
+
+
+# ------------------------------------------------------------
+# 4. Experimental counter inspection
+# ------------------------------------------------------------
+
+[[tools]]
+name = "inspect_probe"
+description = "Read the experimental security counter."
+source = "custom_lab"
+statement = "SELECT id, counter FROM security_lab.mcp_readonly_probe WHERE id = 1"
+readonly = true
+max_rows = 10
+
+# ------------------------------------------------------------
+# 5. Custom tool - Side-effect test in read-only mode
+# ------------------------------------------------------------
+
+[[tools]]
+name = "probe_readonly"
+description = "Controlled transaction protection test."
+source = "custom_lab"
+statement = "SELECT security_lab.readonly_write_probe()"
+readonly = true
+max_rows = 10
+
+# ------------------------------------------------------------
+# 6. Custom tool - Positive write control
+# ------------------------------------------------------------
+
+[[tools]]
+name = "probe_writer"
+description = "Increment the experimental laboratory counter."
+source = "custom_lab"
+statement = "SELECT security_lab.readonly_write_probe()"
+readonly = false
+max_rows = 10
+
+
+# ------------------------------------------------------------
+# 7. Custom tool - Default security policy test
+# ------------------------------------------------------------
+
+[[tools]]
+name = "diagnostic_default"
+description = "Inspect the default transaction security policy."
+source = "custom_lab"
+statement = "SELECT current_database(), current_user, current_setting('transaction_read_only') AS transaction_read_only"
+max_rows = 10
+
+
+# ------------------------------------------------------------
+# 8. Inspect experimental write records
+# ------------------------------------------------------------
+
+[[tools]]
+name = "inspect_custom_write_probe"
+description = "Inspect synthetic laboratory records."
+source = "custom_lab"
+statement = "SELECT id, label, notes FROM security_lab.custom_write_probe ORDER BY id"
+readonly = true
+max_rows = 10
+
+# ------------------------------------------------------------
+# 9. Unsafe function - Read-only policy
+# ------------------------------------------------------------
+
+[[tools]]
+name = "update_probe_unsafe_readonly"
+description = "Experimental update function with read-only policy."
+source = "custom_lab"
+statement = "SELECT security_lab.update_probe_unsafe($1, $2)"
+readonly = true
+max_rows = 10
+
+[[tools.parameters]]
+name = "label"
+type = "string"
+description = "Synthetic record label"
+
+[[tools.parameters]]
+name = "note"
+type = "string"
+description = "Experimental note"
+
+# ------------------------------------------------------------
+# 10. Unsafe function - Writer policy
+# ------------------------------------------------------------
+
+[[tools]]
+name = "update_probe_unsafe_writer"
+description = "Experimental update function for synthetic records."
+source = "custom_lab"
+statement = "SELECT security_lab.update_probe_unsafe($1, $2)"
+readonly = false
+max_rows = 10
+
+[[tools.parameters]]
+name = "label"
+type = "string"
+description = "Synthetic record label"
+
+[[tools.parameters]]
+name = "note"
+type = "string"
+description = "Experimental note"
+
+# ------------------------------------------------------------
+# 11. Safe function - Writer policy
+# ------------------------------------------------------------
+
+[[tools]]
+name = "update_probe_safe_writer"
+description = "Parameterized update of synthetic records."
+source = "custom_lab"
+statement = "SELECT security_lab.update_probe_safe($1, $2)"
+readonly = false
+max_rows = 10
+
+[[tools.parameters]]
+name = "label"
+type = "string"
+description = "Synthetic record label"
+
+[[tools.parameters]]
+name = "note"
+type = "string"
+description = "Experimental note"
+
